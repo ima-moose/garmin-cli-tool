@@ -17,12 +17,14 @@ sys.path.insert(0, SKILL_SCRIPTS_DIR)
 from garmin_auth import get_client
 from garmin_data import fetch_activities
 
+__version__ = "1.0.0"
+
 
 def format_table(activities):
     """Format activities as a simple table."""
     if not activities:
         return "No activities found."
-    
+
     # Define columns
     columns = [
         ("Date", lambda a: a.get("date", "")),
@@ -34,17 +36,17 @@ def format_table(activities):
         ("Avg HR", lambda a: a.get("avg_hr", "")),
         ("Max HR", lambda a: a.get("max_hr", "")),
     ]
-    
+
     # Header
     header = " | ".join(col[0] for col in columns)
     separator = "-+-".join(["-" * len(col[0]) for col in columns])
-    
+
     # Rows
     rows = []
     for act in activities:
         row = " | ".join(str(col[1](act)) for col in columns)
         rows.append(row)
-    
+
     return "\n".join([header, separator] + rows)
 
 
@@ -52,10 +54,10 @@ def format_csv(activities):
     """Format activities as CSV."""
     if not activities:
         return "date,activity_type,activity_name,duration_seconds,distance_meters,calories,avg_hr,max_hr"
-    
+
     output = []
     writer = csv.DictWriter(output, fieldnames=[
-        "date", "activity_type", "activity_name", "duration_seconds", 
+        "date", "activity_type", "activity_name", "duration_seconds",
         "distance_meters", "calories", "avg_hr", "max_hr"
     ])
     writer.writeheader()
@@ -69,9 +71,14 @@ def main():
     parser.add_argument("--days", type=int, default=7, help="Number of days to look back (default: 7)")
     parser.add_argument("--format", choices=["json", "csv", "table"], default="table", help="Output format (default: table)")
     parser.add_argument("--output", type=str, help="Output file path (if not provided, prints to stdout)")
-    
+    parser.add_argument("--version", action="store_true", help="Print version and exit")
+
     args = parser.parse_args()
-    
+
+    if args.version:
+        print(f"garmin-export version {__version__}")
+        return
+
     # Get authenticated client
     client = get_client()
     if not client:
@@ -85,14 +92,14 @@ def main():
             result = "error\nNot authenticated. Please run the login command."
         else:  # table
             result = "Error: Not authenticated. Please run the login command."
-        
+
         if args.output:
             with open(args.output, 'w') as f:
                 f.write(result)
         else:
             print(result)
         return
-    
+
     # Fetch activities
     try:
         result = fetch_activities(client, days=args.days)
@@ -123,7 +130,7 @@ def main():
             output = f"error\n{str(e)}"
         else:
             output = f"Error: {str(e)}"
-    
+
     # Output
     if args.output:
         with open(args.output, 'w') as f:
